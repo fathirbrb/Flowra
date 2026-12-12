@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowDownToLine } from "lucide-react";
 import { Badge, Button, Card, Input, Select, Table } from "@/components/ui/primitives";
 import { DataState, PageHeader, fetchJson } from "@/components/shared";
+import { ResearchEvidence } from "@/components/research-evidence";
 import type { PublicDaily, Segment } from "@/lib/types";
 
 export default function OpenDataPage() {
@@ -50,6 +51,7 @@ export default function OpenDataPage() {
       </Card>
       <DataState loading={loading} error={error} empty={!items.length}><Card><Table><thead><tr><th>Day</th><th>Segment</th><th>Observations</th><th>Vehicles</th><th>Avg. speed</th><th>Source</th><th>Heavy periods</th></tr></thead><tbody>{items.map((row, index) => <tr key={`${row.day}-${row.road_segment_id}-${index}`}><td>{row.day}</td><td>{row.segment_name}</td><td>{row.observation_count}</td><td>{row.total_vehicles}</td><td>{row.average_speed_kmh} km/h</td><td>{Number(row.simulated_count) > 0 ? <Badge tone="blue">{row.simulated_count} synthetic</Badge> : <Badge>Non-synthetic</Badge>}</td><td>{row.heavy_count}</td></tr>)}</tbody></Table></Card></DataState>
       <p className="mt-5 text-xs text-[#8eacb3]">Counts represent recorded vehicles during observation windows. Segment points in the initial seed are illustrative and unverified. Date grouping uses Asia/Jakarta time.</p>
+      <ResearchEvidence full />
     </main>
   </div>;
 }

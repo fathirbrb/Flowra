@@ -5,7 +5,7 @@ import { requireActor, fail, ok, parseJson } from "@/lib/api";
 export async function GET() {
   const { actor, error } = await requireActor("manage_users");
   if (error) return error;
-  const result = await actor.db.from("profiles").select("id,display_name,role,created_at").order("created_at", { ascending: false });
+  const result = await actor.db.from("profiles").select("id,display_name,role,approved,created_at").order("created_at", { ascending: false });
   return result.error ? fail("Unable to load users", 500) : ok({ items: result.data, invitationsAvailable: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) });
 }
 export async function POST(request: Request) {
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   const invited = await admin.auth.admin.inviteUserByEmail(parsed.data.email);
   if (invited.error || !invited.data.user) return fail("Unable to invite user", 500);
-  const result = await admin.from("profiles").insert({ id: invited.data.user.id, display_name: parsed.data.display_name, role: parsed.data.role }).select("id,display_name,role").single();
+  const result = await admin.from("profiles").upsert({ id: invited.data.user.id, display_name: parsed.data.display_name, role: parsed.data.role, approved: true }, { onConflict: "id" }).select("id,display_name,role,approved").single();
   if (result.error) {
     await admin.auth.admin.deleteUser(invited.data.user.id);
     return fail("Unable to create user profile", 500);

@@ -6,8 +6,8 @@ export async function getActor() {
   const db = await createClient();
   const { data: { user }, error } = await db.auth.getUser();
   if (error || !user) return null;
-  const { data: profile } = await db.from("profiles").select("id,display_name,role").eq("id", user.id).single();
-  if (!profile || (profile.role !== "admin" && profile.role !== "operator")) return null;
+  const { data: profile } = await db.from("profiles").select("id,display_name,role,approved").eq("id", user.id).single();
+  if (!profile?.approved || (profile.role !== "admin" && profile.role !== "operator")) return null;
   return { id: user.id, email: user.email ?? "", displayName: profile.display_name as string, role: profile.role as Role, db };
 }
 

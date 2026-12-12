@@ -2,7 +2,7 @@
 
 ## Supabase
 
-Create a project and apply the SQL files in `supabase/migrations/` in numeric order in SQL Editor. Optionally run `supabase/seed.sql` for a synthetic demo. Create the first Auth user in Supabase and insert its admin profile as described in README. Keep RLS enabled. Configure email delivery if staff invitations are used.
+Create a project and apply the SQL files in `supabase/migrations/` in numeric order in SQL Editor. Optionally run `supabase/seed.sql` for a synthetic demo. Register the first account through `/signup`, then approve and promote it as the first admin using the SQL in README. Keep RLS enabled. Configure email delivery for registration and invitations, and allow the site's `/login` redirect URL in Supabase Auth.
 
 ## Vercel
 

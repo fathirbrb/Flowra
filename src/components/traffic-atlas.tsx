@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { fetchJson } from "@/components/shared";
+import { ResearchEvidence } from "@/components/research-evidence";
 import type { PublicDaily } from "@/lib/types";
 
 type Period = 7 | 30 | 90;
@@ -120,6 +121,7 @@ export function TrafficAtlas() {
         </section>
         <aside className="space-y-5 text-sm leading-6 text-[#a9bfc3]"><h2 className="atlas-kicker text-[#b4e4df]">Reading the atlas</h2><p>Contour lines and station positions are illustrative. Only the counts and classifications come from published observations.</p><div className="border-t border-[#304a54] pt-4"><div className="flex justify-between gap-3"><span>Published observations</span><strong className="tabular-nums text-[#e6f0ef]">{observations.toLocaleString("id-ID")}</strong></div><div className="mt-2 flex justify-between gap-3"><span>Synthetic records</span><strong className="tabular-nums text-[#e6f0ef]">{synthetic.toLocaleString("id-ID")}</strong></div><div className="mt-2 flex justify-between gap-3"><span>Latest data day</span><strong className="tabular-nums text-[#e6f0ef]">{latestDay || "—"}</strong></div></div><p>Counts describe observation windows. They are not a measure of vehicles currently on the road.</p></aside>
       </div>
+      <ResearchEvidence />
     </main>
   </div>;
 }
