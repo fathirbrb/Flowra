@@ -1,0 +1,5 @@
+import { CameraOff, ExternalLink } from "lucide-react";
+import { Badge, Card } from "@/components/ui/primitives";
+import { PageHeader } from "@/components/shared";
+
+export default function CctvPage() { return <><PageHeader title="CCTV integration" description="Optional integration point for authorized public viewing portals or licensed stream APIs." /><Card className="max-w-2xl"><CameraOff className="mb-5 h-10 w-10 text-slate-400" /><Badge tone="yellow">Integration unavailable</Badge><h2 className="mt-4 text-xl font-semibold">No verified CCTV source is connected</h2><p className="mt-3 text-sm leading-6 text-slate-300">The project has not verified an official public CCTV portal or obtained permission for a stream API. No video is embedded, scraped, or processed. Traffic monitoring, analytics, and public aggregates work independently of CCTV access.</p><div className="mt-5 flex items-center gap-2 text-sm text-slate-400"><ExternalLink className="h-4 w-4" />Authorized links can be configured after source and permission verification.</div></Card></>; }

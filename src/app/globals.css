@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root { color-scheme: dark; }
+body { margin: 0; background: #07131b; color: #e6f0ef; font-family: Arial, Helvetica, sans-serif; }
+* { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #b4e4df; outline-offset: 3px; }
+.leaflet-container { background: #c7d8e2; z-index: 0; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #102730; color: #e6f0ef; }
+
+.atlas-app { background: #07131b; color: #e6f0ef; }
+.atlas-title { font-weight: 800; letter-spacing: -0.075em; }
+.atlas-kicker { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; line-height: 1.4; text-transform: uppercase; }
+.atlas-mark { position: relative; display: inline-flex; height: 1.55rem; width: 1.55rem; align-items: center; justify-content: center; border: 1px solid #b4e4df; border-radius: 0.2rem; color: #b4e4df; font-size: 1rem; font-weight: 800; letter-spacing: -0.1em; line-height: 1; transform: skew(-8deg); }
+.atlas-mark > span { position: absolute; right: -0.2rem; bottom: 0.22rem; width: 0.45rem; height: 0.17rem; background: #b4e4df; }
+.atlas-field { background: #0b1c25; }
+.atlas-contours { background-image: url('/contour-field.svg'); background-size: cover; background-position: center; opacity: 0.7; }
+.atlas-readout { border: 1px solid #6a858a; border-radius: 0.7rem; background: rgba(8, 28, 37, 0.96); padding: 1.15rem 1.25rem; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2); }
+.atlas-station { box-shadow: 0 0 0 5px rgba(8, 28, 37, 0.82); }
+@media (max-width: 640px) { .atlas-contours { background-position: 35% center; } }
+@media (prefers-reduced-motion: reduce) { .atlas-app *, .atlas-app *::before, .atlas-app *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
