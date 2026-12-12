@@ -39,7 +39,7 @@ pnpm build
 - Public aggregate dashboard and date/segment filtered CSV; no public raw observation access.
 - Staff registration, login/logout with Supabase cookie sessions and server role checks. Public registrations remain unapproved until an admin grants access.
 - Admin/operator observations CRUD, validation, filters, pages and CSV. Deletion is admin-only.
-- Interactive OpenStreetMap point map with status colors, time filter and segment details. Initial points are illustrative.
+- Authenticated `/dashboard` and `/map` use the same interactive OpenStreetMap point map, with date/time and segment filters, congestion colors, record details, and historical counts. Only admin-verified segment coordinates are plotted; seed coordinates remain unverified and are never presented as real road locations.
 - Browser-driven low/moderate/high simulator with configurable interval and explicit synthetic source.
 - Descriptive dashboard and charts from up to 5,000 stored records in a selected window.
 - Moving-average hourly volume forecast with history count, horizon and insufficient-data handling.
@@ -50,6 +50,8 @@ pnpm build
 ## Limitations
 
 An actual Supabase project is required to verify live auth, RLS and database CRUD. The repository contains SQL and route tests but does not bundle a database. The simulator runs while the monitoring page is open; Vercel does not run a background worker for it. The `SUPABASE_SERVICE_ROLE_KEY` is optional, and without it admin invitations are disabled. No official CCTV source, road geometry, current measured traffic feed, or prediction accuracy has been verified. CSV exports are capped at 5,000 rows; public aggregate queries are limited to a one-year date range. Database migrations and seed data are run manually through Supabase SQL Editor. Supabase's hosted trial email service can restrict recipients and send rate, so production registration needs configured email delivery.
+
+The map viewport is centered near Mall Boemi Kedaton using an [OpenStreetMap-derived mall location](https://mapcarta.com/W516996744); this center is not a road segment geometry. Admins can add a road segment point in Settings and mark it verified after checking the coordinate against a reliable source, which should be recorded in the description. The schema already has latitude, longitude, and `geometry_verified`, so no new migration is required. The map loads at most the newest 1,000 observations in a selected window and warns when more exist. Status comes from the stored observation and the configurable speed/vehicles-per-hour prototype rules in Settings; those rules are not scientifically validated and changes do not reclassify older rows. Simulation records are labeled synthetic throughout the map.
 
 ## Verified historical reference
 

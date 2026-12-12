@@ -2,70 +2,74 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Badge, Card } from "@/components/ui/primitives";
-import { DataState, formatDate, PageHeader, SourceBadge, StatusBadge, fetchJson } from "@/components/shared";
+import { PageHeader, formatDate, fetchJson } from "@/components/shared";
+import { TrafficMapExplorer } from "@/components/traffic-map-explorer";
 import { TrafficCharts } from "@/components/traffic-charts";
-import type { Observation } from "@/lib/types";
+import type { MapPayload } from "@/lib/map-data";
 
-interface Analytics {
-  sampleCount: number;
-  totalInWindow: number;
-  averageVolume: number;
-  averageSpeed: number;
-  latest: Observation | null;
-  distribution: { smooth: number; moderate: number; heavy: number };
-  daily: { day: string; volume: number; averageSpeed: number }[];
-  alerts: Observation[];
-  syntheticCount: number;
-  windowDays: number;
-}
+type Prediction = { id: string; generated_at: string; forecast_volume: number; horizon_hours: number; method: string; road_segments?: { name: string } | null };
+type Recommendation = { id: string; title: string; priority: "low" | "medium" | "high"; review_status: string };
 
 export default function DashboardOverview() {
-  const [data, setData] = useState<Analytics | null>(null);
-  const [pending, setPending] = useState(0);
-  const [error, setError] = useState("");
+  const [mapData, setMapData] = useState<MapPayload | null>(null);
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [pendingReviews, setPendingReviews] = useState<number | null>(null);
+  const [supportError, setSupportError] = useState("");
 
   useEffect(() => {
     Promise.all([
-      fetchJson<Analytics>("/api/analytics"),
-      fetchJson<{ totalPending: number }>("/api/recommendations"),
-    ]).then(([analytics, recommendations]) => {
-      setData(analytics);
-      setPending(recommendations.totalPending);
-    }).catch(cause => setError((cause as Error).message));
+      fetchJson<{ items: Prediction[] }>("/api/predictions"),
+      fetchJson<{ items: Recommendation[]; totalPending: number }>("/api/recommendations"),
+    ]).then(([forecast, decisions]) => {
+      setPredictions(forecast.items);
+      setRecommendations(decisions.items);
+      setPendingReviews(decisions.totalPending);
+      setSupportError("");
+    }).catch(cause => setSupportError((cause as Error).message));
   }, []);
 
+  const observations = mapData?.observations ?? [];
+  const vehicleTotal = observations.reduce((sum, item) => sum + item.vehicle_count, 0);
+  const averageSpeed = observations.length ? Math.round(observations.reduce((sum, item) => sum + Number(item.average_speed_kmh), 0) / observations.length) : null;
+  const heavyCount = observations.filter(item => item.status === "heavy").length;
+  const syntheticCount = observations.filter(item => item.source === "simulation").length;
+  const distribution = {
+    smooth: observations.filter(item => item.status === "smooth").length,
+    moderate: observations.filter(item => item.status === "moderate").length,
+    heavy: heavyCount,
+  };
+  const byDay = new Map<string, { day: string; volume: number; speedSum: number; count: number }>();
+  for (const item of observations) {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(item.observed_at));
+    const row = byDay.get(day) ?? { day, volume: 0, speedSum: 0, count: 0 };
+    row.volume += item.vehicle_count;
+    row.speedSum += Number(item.average_speed_kmh);
+    row.count++;
+    byDay.set(day, row);
+  }
+  const daily = [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)).map(row => ({ day: row.day, volume: row.volume, averageSpeed: Math.round(row.speedSum / row.count) }));
+
   return <>
-    <PageHeader title="Traffic overview" description="Recorded conditions in the MBK study area over the last 30 days. Figures are historical or synthetic, not a live official feed." action={<Badge tone="blue">Asia/Jakarta</Badge>} />
-    <DataState loading={!data && !error} error={error} empty={data?.sampleCount === 0}>
-      {data && <>
-        <section aria-label="Traffic indicators" className="mb-6 grid gap-y-5 border-y border-slate-700/80 py-6 sm:grid-cols-2 xl:grid-cols-4">
-          <Indicator label="Observations" value={data.totalInWindow.toLocaleString("id-ID")} />
-          <Indicator label="Avg. vehicles per observation" value={data.averageVolume.toLocaleString("id-ID")} />
-          <Indicator label="Avg. speed" value={`${data.averageSpeed} km/h`} />
-          <Indicator label="Pending reviews" value={pending.toLocaleString("id-ID")} />
-        </section>
+    <PageHeader title="Traffic overview" description="Map, indicators, and charts use the same selected observation window. All traffic values are recorded or synthetic; none are live CCTV measurements." action={<Badge tone="blue">Asia/Jakarta</Badge>} />
+    <section aria-label="Traffic indicators" className="mb-8 grid gap-y-5 border-y border-[#34515b] py-6 sm:grid-cols-2 xl:grid-cols-4">
+      <Indicator label="Observations in selected window" value={mapData ? mapData.total.toLocaleString("id-ID") : "—"} />
+      <Indicator label={mapData && mapData.total > mapData.limit ? "Vehicles in shown records" : "Vehicles counted"} value={mapData ? vehicleTotal.toLocaleString("id-ID") : "—"} />
+      <Indicator label="Average speed · shown records" value={averageSpeed === null ? "—" : `${averageSpeed} km/h`} />
+      <Indicator label="Heavy periods · shown records" value={mapData ? heavyCount.toLocaleString("id-ID") : "—"} />
+    </section>
 
-        <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-          <Card className="border-[#7aaba9]">
-            <div className="mb-3 flex items-center justify-between gap-3"><h2 className="font-semibold text-white">Latest observation</h2><Link href="/observations" className="inline-flex items-center gap-1 text-sm font-semibold text-[#b4e4df] hover:text-white">View records <ArrowRight className="h-4 w-4" /></Link></div>
-            <div className="text-xl font-semibold text-white">{data.latest?.road_segments?.name ?? "Unknown segment"}</div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">{data.latest && <><StatusBadge status={data.latest.status} /><SourceBadge source={data.latest.source} /><span className="text-sm text-slate-400">{formatDate(data.latest.observed_at)}</span></>}</div>
-            {data.latest && <p className="mt-4 text-sm text-slate-300">{data.latest.vehicle_count} vehicles in {data.latest.duration_minutes} minutes · {data.latest.average_speed_kmh} km/h average speed</p>}
-          </Card>
-          <Card className="flex flex-col justify-between">
-            <div><h2 className="font-semibold text-white">Decision queue</h2><p className="mt-3 text-3xl font-bold tabular-nums text-white">{pending}</p><p className="mt-1 text-sm text-slate-400">Recommendations awaiting human review</p></div>
-            <Link href="/recommendations" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#b4e4df] hover:text-white">Review suggestions <ArrowRight className="h-4 w-4" /></Link>
-          </Card>
-        </div>
+    <TrafficMapExplorer compact onDataChange={setMapData} />
 
-        <div className="mb-6 text-sm text-slate-400">{data.syntheticCount.toLocaleString("id-ID")} of {data.sampleCount.toLocaleString("id-ID")} sampled observations are synthetic. Charts use up to 5,000 stored rows.</div>
-        <TrafficCharts daily={data.daily} distribution={data.distribution} />
+    <section aria-labelledby="history-heading" className="mt-10 border-t border-[#34515b] pt-8"><div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="atlas-kicker text-[#91b9bf]">Selected observation window</p><h2 id="history-heading" className="mt-2 text-2xl font-bold tracking-[-0.04em] text-white">Historical traffic</h2></div><span className="text-sm text-[#a9c1c5]">{syntheticCount.toLocaleString("id-ID")} synthetic records shown</span></div>{observations.length ? <TrafficCharts daily={daily} distribution={distribution} /> : <Card className="text-sm text-[#a9c1c5]">No observations match this period. The map remains available while staff add verified segments and records.</Card>}</section>
 
-        <section className="mt-8" aria-labelledby="alerts-heading"><div className="mb-3 flex items-center justify-between gap-3"><h2 id="alerts-heading" className="text-lg font-semibold text-white">Recent heavy periods</h2><Link href="/monitoring" className="text-sm font-semibold text-[#b4e4df] hover:text-white">Open monitoring</Link></div><div className="divide-y divide-slate-700/80 border-y border-slate-700/80">{data.alerts.length ? data.alerts.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><span className="font-medium text-white">{item.road_segments?.name ?? "Segment"}</span><span className="ml-2 text-slate-400">{formatDate(item.observed_at)}</span></div><div className="flex gap-2"><SourceBadge source={item.source} /><StatusBadge status={item.status} /></div></div>) : <p className="py-4 text-sm text-slate-400">No heavy observations were recorded in this window.</p>}</div></section>
-      </>}
-    </DataState>
+    <div className="mt-8 grid gap-5 lg:grid-cols-2">
+      <Card><div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-white">Prediction overview</h2><Link href="/prediction" className="inline-flex items-center gap-1 text-sm font-semibold text-[#b4e4df] hover:text-white">Open forecasts <ArrowUpRight className="h-4 w-4" /></Link></div>{predictions[0] ? <div className="mt-5"><div className="text-3xl font-bold tabular-nums text-white">{predictions[0].forecast_volume.toLocaleString("id-ID")}</div><p className="mt-1 text-sm text-[#a9c1c5]">Predicted vehicles · {predictions[0].horizon_hours} hour horizon · {predictions[0].road_segments?.name ?? "Segment"}</p><p className="mt-3 text-xs text-[#9bb5b9]">Simple moving average generated {formatDate(predictions[0].generated_at)}. Not a validated operational forecast.</p></div> : <p className="mt-5 text-sm text-[#a9c1c5]">No forecast has been generated.</p>}</Card>
+      <Card><div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-white">Decision support</h2><Link href="/recommendations" className="inline-flex items-center gap-1 text-sm font-semibold text-[#b4e4df] hover:text-white">Review queue <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-5 text-3xl font-bold tabular-nums text-white">{pendingReviews === null ? "—" : pendingReviews.toLocaleString("id-ID")}</div><p className="mt-1 text-sm text-[#a9c1c5]">Recommendations awaiting human review</p>{recommendations[0] && <p className="mt-4 border-t border-[#34515b] pt-3 text-sm text-[#d5e4e5]">Latest: {recommendations[0].title}</p>}</Card>
+    </div>
+    {supportError && <p className="mt-4 text-sm text-amber-200" role="status">Forecast or recommendation overview unavailable: {supportError}</p>}
   </>;
 }
 
